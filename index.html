@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Love Hub</title>
+  <style>
+    :root { --bg:#f7f7fb; --panel:#fff; --text:#17151d; --muted:#77727e; --accent:#755cf6; --bubble:#efeff5; --online:#36b37e; }
+    [data-theme="dark"] { --bg:#111116; --panel:#191920; --text:#f5f3fa; --muted:#aaa5b4; --accent:#9c88ff; --bubble:#292832; }
+    * { box-sizing:border-box; }
+    body { margin:0; height:100vh; overflow:hidden; background:var(--bg); color:var(--text); font:15px Inter,system-ui,sans-serif; }
+    button,input { font:inherit; }
+    .app { height:100vh; display:grid; grid-template-columns:320px 1fr; }
+    .sidebar { background:var(--panel); border-right:1px solid #00000012; display:flex; flex-direction:column; }
+    .side-head { height:84px; display:flex; align-items:center; justify-content:space-between; padding:18px 20px; }
+    .brand { font-size:22px; font-weight:800; } .brand span { color:#ff4d75; }
+    .icon { width:38px;height:38px;border:0;border-radius:12px;background:var(--bubble);color:var(--text);cursor:pointer; }
+    .search { margin:0 20px 12px; position:relative; }
+    .search input { width:100%; height:44px; border:0;border-radius:12px;background:var(--bubble);color:var(--text);padding:0 42px;outline:none; }
+    .search:before { content:"⌕"; position:absolute; left:16px; top:7px;font-size:23px;color:var(--muted); }
+    .chats { overflow:auto; padding:4px 10px 20px; }
+    .chat { width:100%; border:0; background:none; color:var(--text); display:flex; gap:12px; align-items:center; border-radius:14px; padding:12px 10px;text-align:left;cursor:pointer; }
+    .chat.active { background:var(--bubble); }.chat:hover { background:var(--bubble); }
+    .avatar { width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;position:relative; }
+    .chat-text { min-width:0; flex:1; }.chat-name { font-weight:750; margin-bottom:5px; }.preview { color:var(--muted); white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px; }
+    .time { align-self:flex-start;color:var(--muted);font-size:11px;margin-top:3px; }
+    .main { display:grid; grid-template-rows:84px 1fr 78px; min-width:0; }
+    .topbar { height:84px; display:flex; align-items:center; gap:12px; padding:14px 24px; background:var(--panel);border-bottom:1px solid #00000012; }
+    .topbar .avatar { width:52px;height:52px; }.presence { color:var(--online);font-size:12px;margin-top:4px; }.top-actions { margin-left:auto;display:flex;gap:8px; }
+    .messages { overflow:auto; padding:24px 5%; display:flex;flex-direction:column;gap:8px; }
+    .message-row { display:flex; align-items:flex-end;gap:8px; }.message-row.me { justify-content:flex-end; }
+    .message { max-width:min(620px,68%); padding:11px 14px;border-radius:16px 16px 16px 4px;background:var(--bubble);line-height:1.35; }
+    .me .message { background:var(--accent);color:white;border-radius:16px 16px 4px 16px; }.stamp { color:var(--muted);font-size:10px;margin-bottom:3px;text-align:right; }
+    .composer { padding:14px 24px; display:flex; align-items:center; gap:10px; background:var(--panel); }
+    .composer-wrap { flex:1;height:50px;border-radius:14px;background:var(--bubble);display:flex;align-items:center;padding:0 8px; }
+    .composer-wrap input { flex:1;border:0;outline:none;background:none;color:var(--text);padding:0 10px;height:100%; }.plain { border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer; }
+    .send { width:50px;height:50px;border:0;border-radius:14px;background:var(--accent);color:white;cursor:pointer;font-size:20px; }.mobile-back { display:none; }
+    @media(max-width:760px) { .app { grid-template-columns:1fr; }.sidebar { position:absolute;z-index:3;width:100%;height:100%; }.main.chat-open { display:grid; }.sidebar.hidden { display:none; }.main { height:100vh; }.mobile-back { display:block;width:36px;height:36px;border:0;border-radius:10px;background:var(--bubble);color:var(--text); }.messages { padding:18px 14px; }.composer { padding:10px; }.topbar { padding:10px 12px; }.top-actions { display:none; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <header class="side-head"><div class="brand">Love<span>Hub</span></div><button class="icon" id="theme" title="Toggle theme">◐</button></header>
+    <label class="search"><input id="search" placeholder="Search conversations" /></label>
+    <div class="chats" id="chats"></div>
+  </aside>
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="mobile-back" id="back">←</button><img class="avatar" id="topAvatar" alt=""/><div><div id="topName" style="font-weight:800"></div><div class="presence">Online now</div></div>
+      <div class="top-actions"><button class="icon">☎</button><button class="icon">●</button></div>
+    </header>
+    <section class="messages" id="messages"></section>
+    <footer class="composer"><button class="plain" id="emoji">☺</button><div class="composer-wrap"><input id="input" placeholder="Write a message..."/><button class="plain" id="attach">＋</button></div><button class="send" id="send">➤</button></footer>
+  </main>
+</div>
+<script>
+const people=[
+ {id:'maya',name:'Maya Chen',avatar:'https://i.pravatar.cc/160?img=47',preview:'That sounds perfect ✨',time:'2m'},
+ {id:'leo',name:'Leo Martin',avatar:'https://i.pravatar.cc/160?img=12',preview:'See you this evening!',time:'18m'},
+ {id:'team',name:'Weekend Crew',avatar:'https://i.pravatar.cc/160?img=68',preview:'Nora: Who is bringing snacks?',time:'1h'},
+ {id:'sarah',name:'Sarah James',avatar:'https://i.pravatar.cc/160?img=32',preview:'Sent a photo',time:'3h'}
+];
+const seeds={maya:[['Hey! How was your day?','them'],['Really lovely, thanks 😊','me'],['That sounds perfect ✨','them']],leo:[['Are we still meeting tonight?','me'],['Absolutely! I’ll be there at 7.','them'],['See you this evening!','me']],team:[['Movie night this weekend?','them'],['I’m in 🍿','me'],['Nora: Who is bringing snacks?','them']],sarah:[['I found this place for us','them'],['How beautiful!','me']]};
+let chats=JSON.parse(localStorage.getItem('loveHubChats')||'null')||seeds,current='maya';
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function renderList(filter=''){
+ const el=document.getElementById('chats');el.innerHTML='';people.filter(p=>p.name.toLowerCase().includes(filter.toLower())).forEach(p=>{
+  const last=(chats[p.id]||[]).at(-1)?.[0]||p.preview;
+  const b=document.createElement('button');b.className='chat'+(p.id===current?' active':'');
+  b.innerHTML=`<img class="avatar" src="${p.avatar}" alt=""><div class="chat-text"><div class="chat-name">${p.name}</div><div class="preview">${esc(last)}</div></div><div class="time">${p.time}</div>`;
+  b.onclick=()=>openChat(p.id);el.appendChild(b);
+ });
+}
+function openChat(id){current=id;const p=people.find(x=>x.id===id);document.getElementById('topName').textContent=p.name;document.getElementById('topAvatar').src=p.avatar;renderList(document.getElementById('search').value);renderMessages();if(innerWidth<=760){document.getElementById('sidebar').classList.add('hidden')}}
+function renderMessages(){const el=document.getElementById('messages');el.innerHTML=(chats[current]||[]).map(([text,who])=>`<div class="message-row ${who==='me'?'me':''}"><div><div class="message">${esc(text)}</div></div></div>`).join('');el.scrollTop=el.scrollHeight}
+function save(){localStorage.setItem('loveHubChats',JSON.stringify(chats))}
+function send(){const input=document.getElementById('input'),text=input.value.trim();if(!text)return;(chats[current]||(chats[current]=[])).push([text,'me']);input.value='';save();renderMessages();renderList(document.getElementById('search').value);setTimeout(()=>{(chats[current]||(chats[current]=[])).push(['Got it — I’ll reply soon! ❤️','them']);save();renderMessages();renderList(document.getElementById('search').value)},900)}
+document.getElementById('send').onclick=send;document.getElementById('input').onkeydown=e=>{if(e.key==='Enter')send()};document.getElementById('search').oninput=e=>renderList(e.target.value);
+document.getElementById('theme').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=dark?'light':'dark';localStorage.setItem('loveHubTheme',dark?'light':'dark')};document.getElementById('emoji').onclick=()=>{document.getElementById('input').value+=' 😊';document.getElementById('input').focus()};document.getElementById('attach').onclick=()=>document.getElementById('attach').animate([{transform:'rotate(0)'},{transform:'rotate(45deg)'},{transform:'rotate(0)'}],{duration:300});document.getElementById('back').onclick=()=>document.getElementById('sidebar').classList.remove('hidden');
+document.documentElement.dataset.theme=localStorage.getItem('loveHubTheme')||'light';openChat(current);
+</script>
+</body>
+</html>
